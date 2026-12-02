@@ -758,6 +758,19 @@ $("bkGo").onclick=async()=>{if(!bkData)return;const b=$("bkGo");b.disabled=true;
   try{const n=await applyBackup(bkData);render();toast(n?"Obnovené: "+n+" "+pl(n,"záznam","záznamy","záznamov"):"Všetko už v appke bolo");}catch(e){toast("Obnova zlyhala")}
   bkData=null;b.hidden=true;b.disabled=false};
 $("rem").addEventListener("click",e=>{if(e.target.closest("[data-bk]")){e.stopImmediatePropagation();setView("vSum");setTimeout(()=>$("bkSave").scrollIntoView({block:"center"}),50)}},true);
+const APP_VER="2026-12-02-7";
+async function checkUpdate(){
+  if(!/^https?:/.test(location.protocol)||inClaude)return;
+  try{const r=await fetch(location.pathname+"?check="+Date.now(),{cache:"no-store"});if(!r.ok)return;
+    const m=(await r.text()).match(/APP_VER="([^"]+)"/);if(!m||m[1]===APP_VER)return;
+    let tried=null;try{tried=sessionStorage.getItem("pneu-upd")}catch(e){}
+    if(tried===m[1])return;try{sessionStorage.setItem("pneu-upd",m[1])}catch(e){}
+    if(openDay){toast("Je nová verzia – aktualizuje sa po zatvorení okna");return}
+    location.replace(location.pathname+"?v="+encodeURIComponent(m[1]));
+  }catch(e){}
+}
+setTimeout(checkUpdate,1500);
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")checkUpdate()});
 $("copy").onclick=async()=>{try{await navigator.clipboard.writeText(summaryText());toast("Súhrn skopírovaný")}catch(e){toast("Kopírovanie nefungovalo")}};
 
 loadLocal();chips();setMode("e");render();
