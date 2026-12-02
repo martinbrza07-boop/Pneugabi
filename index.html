@@ -169,6 +169,15 @@ textarea{min-height:64px;resize:vertical}
 .bk .btn{width:100%;margin-top:10px;display:flex;align-items:center;justify-content:center}
 .bk p{margin:0}
 .bk .sure{background:var(--red);color:#fff}
+.day.pick{box-shadow:inset 0 0 0 2px var(--ink)}
+.ag{margin-top:14px}
+.agh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:0 4px 10px}
+.agh b{font:700 24px/1.1 "Barlow Condensed",sans-serif}
+.agh span{font-size:14px;color:var(--mut);font-weight:600;text-align:right}
+.agb{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:6px}
+.agb button{min-height:46px;border-radius:12px;border:1px dashed var(--line);background:var(--card);font-weight:600;font-size:14px;color:var(--ink);padding:0 4px}
+.agb button[data-a=k]{color:var(--blueink);border-color:var(--blue)}
+.agb button[data-a=p]{color:var(--redink);border-color:var(--red)}
 .addd{width:100%;min-height:50px;border-radius:14px;border:1px dashed var(--line);background:var(--card);color:var(--ink);font-weight:600;font-size:15px;margin:6px 0 2px}
 .dh{display:flex;justify-content:space-between;align-items:baseline;margin:16px 4px 8px}.dh b{font:700 19px "Barlow Condensed",sans-serif}.dh span{font:700 18px "Barlow Condensed",sans-serif;color:var(--redink)}
 .dtot{display:flex;justify-content:space-between;align-items:baseline;gap:10px}.dtot .num{font-size:36px;font-weight:800}
@@ -258,8 +267,9 @@ textarea{min-height:64px;resize:vertical}
     <div class="card">
       <div class="wk"><div>Po</div><div>Ut</div><div>St</div><div>Št</div><div>Pi</div><div>So</div><div>Ne</div></div>
       <div class="grid" id="grid"></div>
-      <div class="legend"><span><i style="background:var(--red2)"></i>hotová práca a tržba</span><span><i style="border:2px solid var(--red)"></i>naplánované pneu</span><span><i style="border:2px solid var(--blue)"></i>naplánovaná klíma</span></div>
+      <div class="legend" style="display:none"><span><i style="background:var(--red2)"></i>hotová práca a tržba</span><span><i style="border:2px solid var(--red)"></i>naplánované pneu</span><span><i style="border:2px solid var(--blue)"></i>naplánovaná klíma</span></div>
     </div>
+    <div class="ag" id="ag"></div>
   </section>
 
   <section class="view" id="vUp">
@@ -381,7 +391,7 @@ const uid6=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 
 const now=new Date();
 const T0=new Date(now.getFullYear(),now.getMonth(),now.getDate()).getTime();
-let Y=now.getFullYear(),M=now.getMonth(),view="vCal";
+let Y=now.getFullYear(),M=now.getMonth(),view="vCal",selDay=now.getDate();
 let months={},plans={};
 let db=null,col=null,store="local",unsub=null,localOnly=false;
 let openDay=null,editId=null,editPlan=null,fromPlan=null,mode="e",fSvc=[SVC[0]],fWh=4,delArm=false;
@@ -465,7 +475,7 @@ function render(){
   for(let d=1;d<=dim;d++){
     const wd=(first+d-1)%7,x=st.days[d],np=st.pd[d]||0,nk=st.pk[d]||0,isNow=new Date(Y,M,d).getTime()===T0;
     const lbl=`${d}. ${MONG[M]}${x?", hotové: "+x.n+", "+eur0(x.s):""}${np?", pneu naplánované: "+np:""}${nk?", klíma naplánovaná: "+nk:""}`;
-    h+=`<button class="day${wd>4?" we":""}${x?" has":""}${isNow?" now":""}" data-d="${d}" aria-label="${esc(lbl)}"><span class="dn">${d}</span>${np?`<span class="pb">${np}</span>`:""}${nk?`<span class="kb"${np?' style="top:25px"':""}>${nk}</span>`:""}${x?`<span class="sum">${short(x.s)}<span class="eu"> €</span></span>`:`<span></span>`}</button>`;
+    h+=`<button class="day${wd>4?" we":""}${x?" has":""}${isNow?" now":""}${d===selDay?" pick":""}" data-d="${d}" aria-label="${esc(lbl)}"><span class="dn">${d}</span>${np?`<span class="pb">${np}</span>`:""}${nk?`<span class="kb"${np?' style="top:25px"':""}>${nk}</span>`:""}${x?`<span class="sum">${short(x.s)}<span class="eu"> €</span></span>`:`<span></span>`}</button>`;
   }
   $("grid").innerHTML=h;
   // summary
@@ -488,7 +498,7 @@ function render(){
     [workDays?eur0(st.tot/workDays):"–","priemer na deň"],
     [best?eur0(best[1].s):"–",best?"najlepší deň ("+best[0]+". "+(M+1)+".)":"najlepší deň"]
   ].map(([v,l])=>`<div><span class="num">${esc(v)}</span><span>${esc(l)}</span></div>`).join("");
-  renderUpcoming();renderKl();renderDone();renderRem();bkInfo();
+  renderUpcoming();renderKl();renderDone();renderRem();bkInfo();renderAg();
   if(openDay)renderDay();
 }
 
@@ -516,6 +526,21 @@ async function applyBackup(o){
     months[k]=mergeList(months[k],o.months&&o.months[k]);plans[k]=mergeList(plans[k],o.plans&&o.plans[k]);
     n+=months[k].length-em+plans[k].length-ep;persist(k)}
   return n;
+}
+
+function renderAg(){
+  const dim=new Date(Y,M+1,0).getDate();
+  if(!selDay||selDay>dim){$("ag").innerHTML='<div class="card empty">Ťukni na deň a uvidíš, čo je v ňom naplánované.</div>';return}
+  const k=key(Y,M),d=selDay,ps=plansOf(k).filter(p=>p.d===d).sort(byTime),es=entries(k).filter(e=>e.d===d).sort((a,b)=>a.t-b.t);
+  const ts=new Date(Y,M,d).getTime(),rel=ts===T0?"Dnes · ":ts===T0+864e5?"Zajtra · ":"";
+  const nk=ps.filter(isK).length,np=ps.length-nk,sum=es.reduce((a,e)=>a+(+e.price||0),0);
+  const info=[np?np+" pneu":"",nk?nk+" klíma":"",es.length?es.length+" hotové · "+eur0(sum):""].filter(Boolean).join(" · ")||"voľný deň";
+  let h=`<div class="agh"><b>${rel}${WD[new Date(Y,M,d).getDay()]} ${d}. ${MONG[M]}</b><span>${esc(info)}</span></div>`;
+  if(ps.length)h+=ps.map(p=>`<div class="plan${isK(p)?" k":""}"><span class="tm">${esc(p.time||"–")}</span><button class="bd" data-done="${esc(p.id)}"><span class="nm">${esc(p.name||"Bez mena")}<span class="tag${isK(p)?" k":""}">${isK(p)?"KLÍMA":"PNEU"}</span></span><span class="meta">${esc((isK(p)?[p.addr,p.tel,p.model]:[p.svc,p.wheels?p.wheels+" kol.":"",p.car,p.tel]).filter(Boolean).join(" · "))}</span></button><button class="edt" data-pid="${esc(p.id)}">Upraviť</button></div>`).join("");
+  if(es.length)h+='<div class="sect">HOTOVÉ</div>'+es.map(e=>`<button class="ent" data-id="${esc(e.id)}"><span class="nm">${esc(e.name||"Bez mena")}</span><span class="pr">${esc(eur0(+e.price||0))}</span><span class="meta">${esc([e.svc,(e.wheels?e.wheels+" kol.":""),e.car,e.addr].filter(Boolean).join(" · "))}</span></button>`).join("");
+  if(!ps.length&&!es.length)h+='<div class="card empty">Na tento deň nič nie je.</div>';
+  h+=`<div class="agb"><button data-a="p">+ Pneu</button><button data-a="k">+ Klíma</button><button data-a="e">+ Hotová</button></div>`;
+  $("ag").innerHTML=h;
 }
 
 function renderRem(){
@@ -703,7 +728,13 @@ function summaryText(){
   return lines.join("\n");
 }
 
-$("grid").addEventListener("click",e=>{const b=e.target.closest(".day[data-d]");if(b)openSheet(+b.dataset.d)});
+$("grid").addEventListener("click",e=>{const b=e.target.closest(".day[data-d]");if(!b)return;selDay=+b.dataset.d;render();
+  const r=$("ag").getBoundingClientRect();if(r.top>innerHeight*0.6)$("ag").scrollIntoView({behavior:"smooth",block:"start"})});
+$("ag").addEventListener("click",e=>{const d=selDay;
+  const a=e.target.closest("[data-a]");if(a)return openSheet(d,a.dataset.a);
+  const dn=e.target.closest("[data-done]");if(dn){openSheet(d,"e");return planDone(dn.dataset.done)}
+  const pe=e.target.closest("[data-pid]");if(pe){openSheet(d);return editPlanFn(pe.dataset.pid)}
+  const en=e.target.closest(".ent");if(en){openSheet(d,"e");editEntry(en.dataset.id)}});
 $("rem").addEventListener("click",e=>{const b=e.target.closest(".rem");if(!b)return;const d=new Date(+b.dataset.ts);Y=d.getFullYear();M=d.getMonth();render();openSheet(d.getDate())});
 const inClaude=(()=>{try{return typeof window.claude==="object"||window.self!==window.top}catch(e){return true}})();
 if(inClaude){$("icsn").textContent="Pridanie do kalendára funguje vo verzii z vlastnej webovej adresy (GitHub). Tu sa súbor stiahnuť nedá."}
@@ -711,9 +742,9 @@ $("ics").onclick=()=>{const {txt,n}=icsText();if(!n){toast("Nemáš žiadne bud�
   try{const a=document.createElement("a");a.href="data:text/calendar;charset=utf-8,"+encodeURIComponent(txt);a.download="terminy.ics";document.body.appendChild(a);a.click();a.remove();toast(n+" "+pl(n,"termín","termíny","termínov")+" – otvor a pridaj do kalendára")}catch(e){toast("Nepodarilo sa")}};
 $("up").addEventListener("click",e=>{const b=e.target.closest(".up");if(!b)return;Y=+b.dataset.y;M=+b.dataset.m;render();openSheet(+b.dataset.d,"e");planDone(b.dataset.id)});
 for(const t of document.querySelectorAll(".tab"))t.onclick=()=>setView(t.dataset.v);
-$("prev").onclick=()=>{M--;if(M<0){M=11;Y--}render()};
-$("next").onclick=()=>{M++;if(M>11){M=0;Y++}render()};
-$("tdy").onclick=()=>{Y=now.getFullYear();M=now.getMonth();render()};
+$("prev").onclick=()=>{M--;if(M<0){M=11;Y--}selDay=(Y===now.getFullYear()&&M===now.getMonth())?now.getDate():null;render()};
+$("next").onclick=()=>{M++;if(M>11){M=0;Y++}selDay=(Y===now.getFullYear()&&M===now.getMonth())?now.getDate():null;render()};
+$("tdy").onclick=()=>{Y=now.getFullYear();M=now.getMonth();selDay=now.getDate();render()};
 $("fab").onclick=()=>{Y=now.getFullYear();M=now.getMonth();render();openSheet(now.getDate(),view==="vKl"?"k":view==="vDone"?"e":"p")};
 $("ov").onclick=closeSheet;$("shX").onclick=closeSheet;
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&openDay)closeSheet()});
@@ -758,7 +789,7 @@ $("bkGo").onclick=async()=>{if(!bkData)return;const b=$("bkGo");b.disabled=true;
   try{const n=await applyBackup(bkData);render();toast(n?"Obnovené: "+n+" "+pl(n,"záznam","záznamy","záznamov"):"Všetko už v appke bolo");}catch(e){toast("Obnova zlyhala")}
   bkData=null;b.hidden=true;b.disabled=false};
 $("rem").addEventListener("click",e=>{if(e.target.closest("[data-bk]")){e.stopImmediatePropagation();setView("vSum");setTimeout(()=>$("bkSave").scrollIntoView({block:"center"}),50)}},true);
-const APP_VER="2026-12-02-7";
+const APP_VER="2026-12-02-8";
 async function checkUpdate(){
   if(!/^https?:/.test(location.protocol)||inClaude)return;
   try{const r=await fetch(location.pathname+"?check="+Date.now(),{cache:"no-store"});if(!r.ok)return;
