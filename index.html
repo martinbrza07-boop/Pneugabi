@@ -166,6 +166,9 @@ textarea{min-height:64px;resize:vertical}
 .rem i{font-style:normal;color:#ff7a66;font-weight:700}.rem i.k{color:#7fb6f5}
 .ics{width:100%;margin:0 0 14px}
 .icsn{font-size:13px;color:var(--mut);margin:-6px 4px 14px}
+.bk .btn{width:100%;margin-top:10px;display:flex;align-items:center;justify-content:center}
+.bk p{margin:0}
+.bk .sure{background:var(--red);color:#fff}
 .addd{width:100%;min-height:50px;border-radius:14px;border:1px dashed var(--line);background:var(--card);color:var(--ink);font-weight:600;font-size:15px;margin:6px 0 2px}
 .dh{display:flex;justify-content:space-between;align-items:baseline;margin:16px 4px 8px}.dh b{font:700 19px "Barlow Condensed",sans-serif}.dh span{font:700 18px "Barlow Condensed",sans-serif;color:var(--redink)}
 .dtot{display:flex;justify-content:space-between;align-items:baseline;gap:10px}.dtot .num{font-size:36px;font-weight:800}
@@ -293,6 +296,14 @@ textarea{min-height:64px;resize:vertical}
     <div class="card" id="bySvc"></div>
     <div class="facts" id="facts"></div>
     <button class="btn sec copy" id="copy">Kopírovať súhrn</button>
+    <h2>Záloha</h2>
+    <div class="card bk">
+      <p id="bkInfo" style="font-weight:600"></p>
+      <p class="meta" style="white-space:normal">Všetko (záznamy, termíny aj fotky) je len v tomto telefóne. Zálohu ulož do Súborov/iCloudu alebo si ju pošli e-mailom – v novom telefóne ju potom obnovíš.</p>
+      <button class="btn pri" id="bkSave">Uložiť zálohu</button>
+      <label class="btn sec" for="bkFile" id="bkLab">Obnoviť zo zálohy</label><input id="bkFile" type="file" class="vh">
+      <button class="btn sec" id="bkGo" hidden></button>
+    </div>
   </section>
 </main>
 
@@ -477,16 +488,43 @@ function render(){
     [workDays?eur0(st.tot/workDays):"–","priemer na deň"],
     [best?eur0(best[1].s):"–",best?"najlepší deň ("+best[0]+". "+(M+1)+".)":"najlepší deň"]
   ].map(([v,l])=>`<div><span class="num">${esc(v)}</span><span>${esc(l)}</span></div>`).join("");
-  renderUpcoming();renderKl();renderDone();renderRem();
+  renderUpcoming();renderKl();renderDone();renderRem();bkInfo();
   if(openDay)renderDay();
 }
 
 function plansOn(ts){const d=new Date(ts),k=key(d.getFullYear(),d.getMonth());return plansOf(k).filter(p=>p.d===d.getDate()).sort(byTime)}
+function lsGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
+function lsSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+function bkInfo(){const lb=+(lsGet("pneu-lastbk")||0);
+  if(!lb){$("bkInfo").textContent="Zatiaľ si neuložil žiadnu zálohu.";return}
+  const d=Math.floor((T0-new Date(new Date(lb).toDateString()).getTime())/864e5);
+  $("bkInfo").textContent="Posledná záloha: "+(d<=0?"dnes":d===1?"včera":"pred "+d+" dňami");}
+const blobToUrl=b=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(b)});
+async function makeBackup(){
+  const ids=new Set();for(const g of [months,plans])for(const k in g)for(const r of g[k])for(const id of r.photos||[])ids.add(id);
+  const photos={};for(const id of ids){const b=await phGet(id).catch(()=>null);if(b)photos[id]=await blobToUrl(b)}
+  return JSON.stringify({app:"PneuGabi",v:1,date:new Date().toISOString(),months,plans,photos});
+}
+let bkData=null;
+function mergeList(a,b){const m=new Map((a||[]).map(x=>[x.id,x]));for(const x of b||[])if(x&&x.id&&!m.has(x.id))m.set(x.id,x);return [...m.values()]}
+async function applyBackup(o){
+  let n=0;
+  for(const [id,url] of Object.entries(o.photos||{})){try{const b=await (await fetch(url)).blob();await phPut(id,b)}catch(e){}}
+  const keys=new Set([...Object.keys(o.months||{}),...Object.keys(o.plans||{})]);
+  for(const k of keys){if(!/^\d{4}-\d{2}$/.test(k))continue;
+    const em=(months[k]||[]).length,ep=(plans[k]||[]).length;
+    months[k]=mergeList(months[k],o.months&&o.months[k]);plans[k]=mergeList(plans[k],o.plans&&o.plans[k]);
+    n+=months[k].length-em+plans[k].length-ep;persist(k)}
+  return n;
+}
+
 function renderRem(){
   const out=[];
   for(const [ts,lab] of [[T0,"Dnes"],[T0+864e5,"Zajtra"]]){const ps=plansOn(ts);if(!ps.length)continue;
     const nk=ps.filter(isK).length,np=ps.length-nk;
     out.push(`<button class="rem" data-ts="${ts}"><b>${lab} máš ${ps.length} ${pl(ps.length,"termín","termíny","termínov")}</b><span>${np?`<i>${np} pneu</i>`:""}${np&&nk?" · ":""}${nk?`<i class="k">${nk} klíma</i>`:""}</span><span>${esc(ps.map(p=>(p.time?p.time+" ":"")+(p.name||"")).join(" · "))}</span></button>`)}
+  const lb=+(lsGet("pneu-lastbk")||0),has=Object.values(months).some(a=>a.length)||Object.values(plans).some(a=>a.length);
+  if(has&&Date.now()-lb>14*864e5)out.push(`<button class="rem" data-bk="1" style="background:var(--red2);color:var(--ink)"><b style="color:var(--redink)">${lb?"Dlho si nezálohoval":"Ešte nemáš zálohu"}</b><span style="color:var(--mut)">Ťukni sem a ulož si zálohu, aby si o dáta neprišiel.</span></button>`);
   $("rem").innerHTML=out.join("");
 }
 function icsText(){
@@ -702,6 +740,24 @@ $("done").addEventListener("click",e=>{const b=e.target.closest(".ent");if(!b)re
 $("list").addEventListener("click",e=>{const a=e.target.closest("[data-add]");if(a){resetForm(a.dataset.add);toForm();if(a.dataset.add==="e")setTimeout(()=>$("fName").focus(),300)}});
 $("qsE").onclick=()=>{$("f").classList.remove("qd");$("fName").focus()};
 $("fNew").onclick=()=>{resetForm();renderDay()};
+$("bkSave").onclick=async()=>{
+  const btn=$("bkSave");btn.disabled=true;btn.textContent="Pripravujem…";
+  try{const txt=await makeBackup(),d=new Date(),name=`PneuGabi-zaloha-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}.json`;
+    const file=new File([txt],name,{type:"application/json"});let ok=false;
+    if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:"Záloha PneuGabi"});ok=true}catch(e){if(e&&e.name==="AbortError"){toast("Zrušené");return}}}
+    if(!ok){const u=URL.createObjectURL(file),a=document.createElement("a");a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),6e4);ok=true}
+    lsSet("pneu-lastbk",String(Date.now()));bkInfo();renderRem();toast("Záloha uložená");
+  }catch(e){toast("Zálohu sa nepodarilo vytvoriť")}finally{btn.disabled=false;btn.textContent="Uložiť zálohu"}
+};
+$("bkFile").addEventListener("change",async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;
+  try{const o=JSON.parse(await f.text());if(!o||o.app!=="PneuGabi")throw 0;bkData=o;
+    const cnt=Object.values(o.months||{}).reduce((a,x)=>a+x.length,0),pc=Object.values(o.plans||{}).reduce((a,x)=>a+x.length,0);
+    $("bkGo").hidden=false;$("bkGo").classList.add("sure");$("bkGo").textContent=(()=>{const ph=Object.keys(o.photos||{}).length;return `Obnoviť: ${cnt} ${pl(cnt,"práca","práce","prác")}, ${pc} ${pl(pc,"termín","termíny","termínov")}, ${ph} ${pl(ph,"fotka","fotky","fotiek")}`})();
+  }catch(err){bkData=null;$("bkGo").hidden=true;toast("Toto nie je záloha z PneuGabi")}});
+$("bkGo").onclick=async()=>{if(!bkData)return;const b=$("bkGo");b.disabled=true;b.textContent="Obnovujem…";
+  try{const n=await applyBackup(bkData);render();toast(n?"Obnovené: "+n+" "+pl(n,"záznam","záznamy","záznamov"):"Všetko už v appke bolo");}catch(e){toast("Obnova zlyhala")}
+  bkData=null;b.hidden=true;b.disabled=false};
+$("rem").addEventListener("click",e=>{if(e.target.closest("[data-bk]")){e.stopImmediatePropagation();setView("vSum");setTimeout(()=>$("bkSave").scrollIntoView({block:"center"}),50)}},true);
 $("copy").onclick=async()=>{try{await navigator.clipboard.writeText(summaryText());toast("Súhrn skopírovaný")}catch(e){toast("Kopírovanie nefungovalo")}};
 
 loadLocal();chips();setMode("e");render();
