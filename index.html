@@ -162,8 +162,21 @@ textarea{min-height:64px;resize:vertical}
 .chip.on{background:var(--red);color:#fff;border-color:var(--red)}
 .rem{display:block;width:100%;text-align:left;border:0;border-radius:18px;padding:12px 14px;margin-bottom:12px;background:var(--hd);color:#fff;box-shadow:var(--sh)}
 .rem b{font:700 19px "Barlow Condensed",sans-serif;display:block;margin-bottom:2px}
-.rem span{display:block;font-size:14px;color:#c9cdd3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.rem i{font-style:normal;color:#ff7a66;font-weight:700}.rem i.k{color:#7fb6f5}
+.rem>span{display:block;font-size:14px;color:#c9cdd3}
+.rcard{background:var(--hd);color:#fff;border-radius:18px;margin-bottom:12px;overflow:hidden;box-shadow:var(--sh)}
+.rhd{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;border:0;background:none;color:#fff;text-align:left;padding:12px 14px 8px}
+.rhd b{font:700 21px/1.1 "Barlow Condensed",sans-serif}
+.rhd small{display:block;font-size:13px;color:#9aa1ab;font-weight:500}
+.rcnt{display:flex;gap:6px;flex:none}
+.rcnt span{font-size:13px;font-weight:700;border-radius:8px;padding:3px 8px;background:rgba(229,50,30,.22);color:#ff8a78}
+.rcnt span.k{background:rgba(31,122,224,.25);color:#8cc0ff}
+.rrow{display:grid;grid-template-columns:3.4em minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;border:0;border-top:1px solid rgba(255,255,255,.08);background:none;color:#fff;text-align:left;padding:10px 14px;min-height:54px}
+.rrow .tm{font:800 21px/1 "Barlow Condensed",sans-serif;color:#ff7a66;white-space:nowrap}
+.rrow.k .tm{color:#8cc0ff}
+.rrow .nm{font-weight:600;font-size:16px}
+.rrow .meta{color:#9aa1ab}
+.rrow .tag{margin:0}
+.rmore{display:block;padding:8px 14px 12px;font-size:14px;color:#9aa1ab;border-top:1px solid rgba(255,255,255,.08)}
 .ics{width:100%;margin:0 0 14px}
 .icsn{font-size:13px;color:var(--mut);margin:-6px 4px 14px}
 .bk .btn{width:100%;margin-top:10px;display:flex;align-items:center;justify-content:center}
@@ -546,8 +559,9 @@ function renderAg(){
 function renderRem(){
   const out=[];
   for(const [ts,lab] of [[T0,"Dnes"],[T0+864e5,"Zajtra"]]){const ps=plansOn(ts);if(!ps.length)continue;
-    const nk=ps.filter(isK).length,np=ps.length-nk;
-    out.push(`<button class="rem" data-ts="${ts}"><b>${lab} máš ${ps.length} ${pl(ps.length,"termín","termíny","termínov")}</b><span>${np?`<i>${np} pneu</i>`:""}${np&&nk?" · ":""}${nk?`<i class="k">${nk} klíma</i>`:""}</span><span>${esc(ps.map(p=>(p.time?p.time+" ":"")+(p.name||"")).join(" · "))}</span></button>`)}
+    const dt=new Date(ts),nk=ps.filter(isK).length,np=ps.length-nk;
+    const rows=ps.slice(0,6).map(p=>`<button class="rrow${isK(p)?" k":""}" data-ts="${ts}" data-pid="${esc(p.id)}"><span class="tm">${esc(p.time||"–")}</span><span><span class="nm">${esc(p.name||"Bez mena")}</span><span class="meta">${esc((isK(p)?[p.addr,p.tel]:[p.svc,p.wheels?p.wheels+" kol.":"",p.car]).filter(Boolean).join(" · ")||"–")}</span></span><span class="tag${isK(p)?" k":""}">${isK(p)?"KLÍMA":"PNEU"}</span></button>`).join("");
+    out.push(`<div class="rcard"><button class="rhd" data-ts="${ts}"><span><b>${lab} máš ${ps.length} ${pl(ps.length,"termín","termíny","termínov")}</b><small>${WD[dt.getDay()]} ${dt.getDate()}. ${MONG[dt.getMonth()]}</small></span><span class="rcnt">${np?`<span>${np} pneu</span>`:""}${nk?`<span class="k">${nk} klíma</span>`:""}</span></button>${rows}${ps.length>6?`<span class="rmore">…a ďalšie ${ps.length-6}</span>`:""}</div>`)}
   const lb=+(lsGet("pneu-lastbk")||0),has=Object.values(months).some(a=>a.length)||Object.values(plans).some(a=>a.length);
   if(has&&Date.now()-lb>14*864e5)out.push(`<button class="rem" data-bk="1" style="background:var(--red2);color:var(--ink)"><b style="color:var(--redink)">${lb?"Dlho si nezálohoval":"Ešte nemáš zálohu"}</b><span style="color:var(--mut)">Ťukni sem a ulož si zálohu, aby si o dáta neprišiel.</span></button>`);
   $("rem").innerHTML=out.join("");
@@ -735,7 +749,8 @@ $("ag").addEventListener("click",e=>{const d=selDay;
   const dn=e.target.closest("[data-done]");if(dn){openSheet(d,"e");return planDone(dn.dataset.done)}
   const pe=e.target.closest("[data-pid]");if(pe){openSheet(d);return editPlanFn(pe.dataset.pid)}
   const en=e.target.closest(".ent");if(en){openSheet(d,"e");editEntry(en.dataset.id)}});
-$("rem").addEventListener("click",e=>{const b=e.target.closest(".rem");if(!b)return;const d=new Date(+b.dataset.ts);Y=d.getFullYear();M=d.getMonth();render();openSheet(d.getDate())});
+$("rem").addEventListener("click",e=>{const b=e.target.closest("[data-ts]");if(!b)return;const d=new Date(+b.dataset.ts);Y=d.getFullYear();M=d.getMonth();selDay=d.getDate();render();
+  if(b.dataset.pid){openSheet(selDay,"e");planDone(b.dataset.pid)}else $("ag").scrollIntoView({behavior:"smooth",block:"start"})});
 const inClaude=(()=>{try{return typeof window.claude==="object"||window.self!==window.top}catch(e){return true}})();
 if(inClaude){$("icsn").textContent="Pridanie do kalendára funguje vo verzii z vlastnej webovej adresy (GitHub). Tu sa súbor stiahnuť nedá."}
 $("ics").onclick=()=>{const {txt,n}=icsText();if(!n){toast("Nemáš žiadne budúce termíny");return}
@@ -789,7 +804,7 @@ $("bkGo").onclick=async()=>{if(!bkData)return;const b=$("bkGo");b.disabled=true;
   try{const n=await applyBackup(bkData);render();toast(n?"Obnovené: "+n+" "+pl(n,"záznam","záznamy","záznamov"):"Všetko už v appke bolo");}catch(e){toast("Obnova zlyhala")}
   bkData=null;b.hidden=true;b.disabled=false};
 $("rem").addEventListener("click",e=>{if(e.target.closest("[data-bk]")){e.stopImmediatePropagation();setView("vSum");setTimeout(()=>$("bkSave").scrollIntoView({block:"center"}),50)}},true);
-const APP_VER="2026-12-02-8";
+const APP_VER="2026-12-02-9";
 async function checkUpdate(){
   if(!/^https?:/.test(location.protocol)||inClaude)return;
   try{const r=await fetch(location.pathname+"?check="+Date.now(),{cache:"no-store"});if(!r.ok)return;
