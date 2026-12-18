@@ -68,14 +68,18 @@ h2{font:700 24px/1.1 "Barlow Condensed",sans-serif;margin:26px 4px 12px}
 .wk,.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
 .wk div{text-align:center;font-size:13px;color:var(--mut);font-weight:600;padding:2px 0 6px}
 .wk div:nth-child(n+6){color:var(--redink)}
-.day{position:relative;height:60px;border:0;background:var(--soft);border-radius:14px;padding:6px;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;transition:transform .12s}
+.day{position:relative;height:66px;border:0;background:var(--soft);border-radius:14px;padding:6px;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;transition:transform .12s}
 .day:active{transform:scale(.94)}
 .dn{font-weight:700;font-size:15px;width:24px;height:24px;display:grid;place-items:center;border-radius:50%;margin:-2px 0 0 -2px}
+.dr{display:flex;align-items:center;gap:0;white-space:nowrap}
+.shf{font:700 14px/1 "Barlow Condensed",Inter,sans-serif;color:var(--mut);margin-left:1px;letter-spacing:.01em}
+.shf.R{color:var(--ink)}.shf.N{color:var(--blueink)}
+.agsh{display:inline-block;font-size:13px;font-weight:700;border-radius:8px;padding:2px 8px;background:var(--soft);color:var(--ink);margin-left:6px;vertical-align:3px}
 .day.we .dn{color:var(--redink)}
 .day.now .dn{background:var(--ink);color:var(--bg)}
 .day.has{background:var(--red2)}
 .day .sum{font:700 14px/1 "Barlow Condensed",sans-serif;color:var(--redink);white-space:nowrap}
-.day .pb{position:absolute;top:4px;right:4px;min-width:19px;height:19px;border-radius:10px;border:2px solid var(--red);color:var(--redink);font:700 13px/15px "Barlow Condensed",sans-serif;text-align:center;padding:0 4px;background:var(--card)}
+.day .pb{position:absolute;top:26px;right:4px;min-width:19px;height:19px;border-radius:10px;border:2px solid var(--red);color:var(--redink);font:700 13px/15px "Barlow Condensed",sans-serif;text-align:center;padding:0 4px;background:var(--card)}
 .day.emp{visibility:hidden}
 .legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mut);margin:14px 2px 0}
 .legend i{display:inline-block;width:14px;height:14px;border-radius:5px;vertical-align:-2px;margin-right:6px}
@@ -235,7 +239,7 @@ textarea{min-height:64px;resize:vertical}
 .kl .ths img{width:60px;height:60px;border-radius:10px;object-fit:cover;flex:none;background:var(--soft)}
 .ko{display:none}.mk .ko{display:block}.mk .nk,.mk .svw{display:none}
 .mk .pri{background:var(--blue)}
-.day .kb{position:absolute;top:4px;right:4px;min-width:19px;height:19px;border-radius:10px;border:2px solid var(--blue);color:var(--blueink);font:700 13px/15px "Barlow Condensed",sans-serif;text-align:center;padding:0 4px;background:var(--card)}
+.day .kb{position:absolute;top:26px;right:4px;min-width:19px;height:19px;border-radius:10px;border:2px solid var(--blue);color:var(--blueink);font:700 13px/15px "Barlow Condensed",sans-serif;text-align:center;padding:0 4px;background:var(--card)}
 .plan.k{border-left-color:var(--blue)}.plan.k .tm,.up.k .tm{color:var(--blueink)}
 .tag{display:inline-block;font-size:12px;font-weight:700;border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:1px;background:var(--red2);color:var(--redink)}
 .tag.k{background:var(--blue2);color:var(--blueink)}
@@ -248,7 +252,7 @@ textarea{min-height:64px;resize:vertical}
 .toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translate(-50%,30px);opacity:0;background:var(--hd);color:#fff;padding:11px 18px;border-radius:24px;font-size:15px;transition:.2s;z-index:20;white-space:nowrap;pointer-events:none}
 .toast.on{transform:translate(-50%,0);opacity:1}
 @media(max-width:430px){.kpis{grid-template-columns:1fr 1fr}.kpi.main{grid-column:1/-1;display:flex;justify-content:space-between;align-items:baseline}
- .day{height:58px;padding:5px;border-radius:12px}.day .pb~.sum .eu,.day .kb~.sum .eu{display:none}.wk,.grid{gap:4px}.row{grid-template-columns:7em minmax(0,1fr) auto}.facts{grid-template-columns:1fr 1fr}.facts div:last-child{grid-column:1/-1}}
+ .day{height:66px;padding:5px;border-radius:12px}.day .pb~.sum .eu,.day .kb~.sum .eu{display:none}.wk,.grid{gap:4px}.row{grid-template-columns:7em minmax(0,1fr) auto}.facts{grid-template-columns:1fr 1fr}.facts div:last-child{grid-column:1/-1}}
 @media(prefers-reduced-motion:reduce){.sh,.toast,.day,.ov{transition:none}}
 </style>
 </head>
@@ -441,6 +445,15 @@ let Y=now.getFullYear(),M=now.getMonth(),view="vCal",selDay=now.getDate();
 let months={},plans={},costs={};
 const CAT=["Materiál","Pneumatiky","Diely na klímu","Náradie","Palivo","Iné"];
 const costsOf=k=>costs[k]||[];
+// Zmena A – rozpis 2027 (. = voľno)
+const SHIFT_A={
+"2027-01":"S--RR.NNNNN..DDDDD..RRRRR.NNNNN","2027-02":"..DDDDD..RRRRR.NNNNN..DDDDD.",
+"2027-03":".RRRRR.NNNNN..DDDDD..RRRRS.-SNN","2027-04":"N..DDDDDd.RRRRR.NNNNN..DDDDD..",
+"2027-05":"RRRRR.NNNNN..DDDDD..RRRRR.NNNNN","2027-06":"..DDDDDd.RRRRR.NNNNN..DDDDD..R",
+"2027-07":"RRRR.NNNNN..DDDDD..RRRRR.NNN-N.","2027-08":".DDDDD..RRRRR.-NNNN..DDDDD..RRR",
+"2027-09":"RR.NNNNN..DDDDD..RRRRR.NNNNN..","2027-10":"DDDDD..RRRRR.NNNNN..DDDDD..RRRR",
+"2027-11":"R.NNNNN..DDDDD..RRRRR.NNNNN..D","2027-12":"DDDD..RRRRR.NNNNN..DDDRS..RRRR-"};
+function shA(y,m,d){const s=SHIFT_A[y+"-"+String(m+1).padStart(2,"0")];const c=s&&s[d-1];return c&&c!=="."?c:""}
 let db=null,col=null,store="local",unsub=null,localOnly=false;
 let openDay=null,editId=null,editPlan=null,fromPlan=null,mode="e",fSvc=[SVC[0]],fWh=4,delArm=false;
 const svcs=e=>Array.isArray(e.svcs)?e.svcs:(e.svc?[e.svc]:[]);
@@ -523,8 +536,8 @@ function render(){
   let h="";for(let i=0;i<first;i++)h+='<div class="day emp"></div>';
   for(let d=1;d<=dim;d++){
     const wd=(first+d-1)%7,x=st.days[d],np=st.pd[d]||0,nk=st.pk[d]||0,isNow=new Date(Y,M,d).getTime()===T0;
-    const lbl=`${d}. ${MONG[M]}${x?", hotové: "+x.n+", "+eur0(x.s):""}${np?", pneu naplánované: "+np:""}${nk?", klíma naplánovaná: "+nk:""}`;
-    h+=`<button class="day${wd>4?" we":""}${x?" has":""}${isNow?" now":""}${d===selDay?" pick":""}" data-d="${d}" aria-label="${esc(lbl)}"><span class="dn">${d}</span>${np?`<span class="pb">${np}</span>`:""}${nk?`<span class="kb"${np?' style="top:25px"':""}>${nk}</span>`:""}${x?`<span class="sum">${short(x.s)}<span class="eu"> €</span></span>`:`<span></span>`}</button>`;
+    const lbl=`${d}. ${MONG[M]}${shA(Y,M,d)?", zmena "+shA(Y,M,d):""}${x?", hotové: "+x.n+", "+eur0(x.s):""}${np?", pneu naplánované: "+np:""}${nk?", klíma naplánovaná: "+nk:""}`;
+    h+=`<button class="day${wd>4?" we":""}${x?" has":""}${isNow?" now":""}${d===selDay?" pick":""}" data-d="${d}" aria-label="${esc(lbl)}"><span class="dr"><span class="dn">${d}</span>${shA(Y,M,d)?`<span class="shf ${shA(Y,M,d)}">${shA(Y,M,d)==="-"?"–":"-"+shA(Y,M,d)}</span>`:""}</span>${np?`<span class="pb">${np}</span>`:""}${nk?`<span class="kb"${np?' style="top:46px"':""}>${nk}</span>`:""}${x?`<span class="sum">${short(x.s)}<span class="eu"> €</span></span>`:`<span></span>`}</button>`;
   }
   $("grid").innerHTML=h;
   // summary
@@ -629,7 +642,7 @@ function renderAg(){
   const ts=new Date(Y,M,d).getTime(),rel=ts===T0?"Dnes · ":ts===T0+864e5?"Zajtra · ":"";
   const nk=ps.filter(isK).length,np=ps.length-nk,sum=es.reduce((a,e)=>a+(+e.price||0),0);
   const info=[np?np+" pneu":"",nk?nk+" klíma":"",es.length?es.length+" hotové · "+eur0(sum):""].filter(Boolean).join(" · ")||"voľný deň";
-  let h=`<div class="agh"><b>${rel}${WD[new Date(Y,M,d).getDay()]} ${d}. ${MONG[M]}</b><span>${esc(info)}</span></div>`;
+  let h=`<div class="agh"><b>${rel}${WD[new Date(Y,M,d).getDay()]} ${d}. ${MONG[M]}${shA(Y,M,d)?`<span class="agsh">${shA(Y,M,d)==="-"?"–":"-"+shA(Y,M,d)}</span>`:""}</b><span>${esc(info)}</span></div>`;
   if(ps.length)h+=ps.map(p=>`<div class="plan${isK(p)?" k":""}"><span class="tm">${esc(p.time||"–")}</span><button class="bd" data-done="${esc(p.id)}"><span class="nm">${esc(p.name||"Bez mena")}<span class="tag${isK(p)?" k":""}">${isK(p)?"KLÍMA":"PNEU"}</span></span><span class="meta">${esc((isK(p)?[p.addr,p.tel,p.model]:[p.svc,p.wheels?p.wheels+" kol.":"",p.car,p.tel]).filter(Boolean).join(" · "))}</span></button><button class="edt" data-pid="${esc(p.id)}">Upraviť</button></div>`).join("");
   if(es.length)h+='<div class="sect">HOTOVÉ</div>'+es.map(e=>`<button class="ent" data-id="${esc(e.id)}"><span class="nm">${esc(e.name||"Bez mena")}</span><span class="pr">${esc(eur0(+e.price||0))}</span><span class="meta">${esc([e.svc,(e.wheels?e.wheels+" kol.":""),e.car,e.addr].filter(Boolean).join(" · "))}</span></button>`).join("");
   if(!ps.length&&!es.length)h+='<div class="card empty">Na tento deň nič nie je.</div>';
@@ -889,7 +902,7 @@ $("bkGo").onclick=async()=>{if(!bkData)return;const b=$("bkGo");b.disabled=true;
   try{const n=await applyBackup(bkData);render();toast(n?"Obnovené: "+n+" "+pl(n,"záznam","záznamy","záznamov"):"Všetko už v appke bolo");}catch(e){toast("Obnova zlyhala")}
   bkData=null;b.hidden=true;b.disabled=false};
 $("rem").addEventListener("click",e=>{if(e.target.closest("[data-bk]")){e.stopImmediatePropagation();setView("vSum");setTimeout(()=>$("bkSave").scrollIntoView({block:"center"}),50)}},true);
-const APP_VER="2026-12-18-1";
+const APP_VER="2026-12-18-2";
 async function checkUpdate(){
   if(!/^https?:/.test(location.protocol)||inClaude)return;
   try{const r=await fetch(location.pathname+"?check="+Date.now(),{cache:"no-store"});if(!r.ok)return;
