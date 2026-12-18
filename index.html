@@ -205,6 +205,15 @@ textarea{min-height:64px;resize:vertical}
 .hero .num.loss{color:var(--redink)}
 .xp .pr{color:var(--redink)}
 .tag.x{background:var(--soft);color:var(--mut)}
+.rzb{width:100%;margin:0 0 12px;display:flex;align-items:center;justify-content:center;gap:8px}
+.rz{position:fixed;inset:0;z-index:30;background:var(--bg);display:none;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+.rz.on{display:flex}
+.rzh{display:flex;align-items:center;gap:10px;padding:12px 16px 8px}
+.rzh b{flex:1;font:700 26px/1.1 "Barlow Condensed",sans-serif}
+.seg.rzs{grid-template-columns:repeat(4,minmax(0,1fr));margin:0 16px 10px}
+.rzi{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;background:#fff}
+.rzi img{display:block;width:max(100%,1100px);height:auto}
+.rzn{margin:0;padding:8px 16px 10px;font-size:13px;color:var(--mut)}
 .addd{width:100%;min-height:50px;border-radius:14px;border:1px dashed var(--line);background:var(--card);color:var(--ink);font-weight:600;font-size:15px;margin:6px 0 2px}
 .dh{display:flex;justify-content:space-between;align-items:baseline;margin:16px 4px 8px}.dh b{font:700 19px "Barlow Condensed",sans-serif}.dh span{font:700 18px "Barlow Condensed",sans-serif;color:var(--redink)}
 .dtot{display:flex;justify-content:space-between;align-items:center;gap:10px}.dtot .num{font-size:clamp(28px,8vw,36px);font-weight:800}.dtot .meta{white-space:normal}
@@ -291,6 +300,7 @@ textarea{min-height:64px;resize:vertical}
       <div class="kpi"><span class="num" id="kJobs">0</span><small id="kJobsL">výmen</small></div>
       <div class="kpi"><span class="num" id="kPlan">0</span><small>naplánovaných</small></div>
     </div>
+    <button class="btn sec rzb" id="rzOpen"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 4v16M13 4v16"/></svg>Rozpis zmien 2027</button>
     <div class="card">
       <div class="wk"><div>Po</div><div>Ut</div><div>St</div><div>Št</div><div>Pi</div><div>So</div><div>Ne</div></div>
       <div class="grid" id="grid"></div>
@@ -422,6 +432,12 @@ textarea{min-height:64px;resize:vertical}
     <div class="acts"><button type="button" class="btn del" id="xDel" hidden>Zmazať</button><button type="submit" class="btn pri" id="xSave">Uložiť výdavok</button></div>
   </form>
 </section>
+<div class="rz" id="rz" role="dialog" aria-modal="true" aria-label="Rozpis zmien 2027">
+  <div class="rzh"><b>Rozpis zmien 2027</b><button class="x" id="rzX" aria-label="Zavrieť">×</button></div>
+  <div class="seg rzs" id="rzS"><button type="button" data-q="1">Jan–Mar</button><button type="button" data-q="2">Apr–Jún</button><button type="button" data-q="3">Júl–Sep</button><button type="button" data-q="4">Okt–Dec</button></div>
+  <div class="rzi" id="rzW"><img id="rzI" alt="Rozpis zmien"></div>
+  <p class="rzn">Posúvaj prstom do strán, alebo otoč telefón na šírku.</p>
+</div>
 <div class="pv" id="pv" role="dialog" aria-label="Fotka"><img id="pvI" alt="Fotka"><button id="pvX" aria-label="Zavrieť">×</button></div>
 
 <script>
@@ -858,10 +874,14 @@ $("next").onclick=()=>{M++;if(M>11){M=0;Y++}selDay=(Y===now.getFullYear()&&M===n
 $("tdy").onclick=()=>{Y=now.getFullYear();M=now.getMonth();selDay=now.getDate();render()};
 $("fab").onclick=()=>{if(view==="vExp")return openX(null);Y=now.getFullYear();M=now.getMonth();render();openSheet(now.getDate(),view==="vKl"?"k":view==="vDone"?"e":"p")};
 $("ov").onclick=closeSheet;$("shX").onclick=closeSheet;
+function rzShow(q){for(const b of $("rzS").children)b.classList.toggle("on",+b.dataset.q===q);$("rzI").src="rozpis/q"+q+".jpg";$("rzI").alt="Rozpis zmien "+["","január až marec","apríl až jún","júl až september","október až december"][q]+" 2027";$("rzW").scrollTo(0,0)}
+$("rzOpen").onclick=()=>{rzShow(Y===2027?Math.floor(M/3)+1:1);$("rz").classList.add("on")};
+$("rzX").onclick=()=>$("rz").classList.remove("on");
+$("rzS").addEventListener("click",e=>{const b=e.target.closest("[data-q]");if(b)rzShow(+b.dataset.q)});
 $("xov").onclick=closeX;$("xX").onclick=closeX;$("xf").addEventListener("submit",saveX);$("xDel").onclick=delX;
 $("xCat").addEventListener("click",e=>{const b=e.target.closest("[data-c]");if(b){xCatSel=b.dataset.c;xChips()}});
 $("xList").addEventListener("click",e=>{const b=e.target.closest("[data-x]");if(b)openX(b.dataset.x,key(Y,M))});
-document.addEventListener("keydown",e=>{if(e.key!=="Escape")return;if($("xsh").classList.contains("on"))closeX();else if(openDay)closeSheet()});
+document.addEventListener("keydown",e=>{if(e.key!=="Escape")return;if($("rz").classList.contains("on"))return $("rz").classList.remove("on");if($("xsh").classList.contains("on"))closeX();else if(openDay)closeSheet()});
 $("list").addEventListener("click",e=>{
   const d=e.target.closest("[data-done]");if(d)return planDone(d.dataset.done);
   const p=e.target.closest("[data-pid]");if(p)return editPlanFn(p.dataset.pid);
@@ -903,7 +923,7 @@ $("bkGo").onclick=async()=>{if(!bkData)return;const b=$("bkGo");b.disabled=true;
   try{const n=await applyBackup(bkData);render();toast(n?"Obnovené: "+n+" "+pl(n,"záznam","záznamy","záznamov"):"Všetko už v appke bolo");}catch(e){toast("Obnova zlyhala")}
   bkData=null;b.hidden=true;b.disabled=false};
 $("rem").addEventListener("click",e=>{if(e.target.closest("[data-bk]")){e.stopImmediatePropagation();setView("vSum");setTimeout(()=>$("bkSave").scrollIntoView({block:"center"}),50)}},true);
-const APP_VER="2026-12-18-3";
+const APP_VER="2026-12-18-4";
 async function checkUpdate(){
   if(!/^https?:/.test(location.protocol)||inClaude)return;
   try{const r=await fetch(location.pathname+"?check="+Date.now(),{cache:"no-store"});if(!r.ok)return;
