@@ -73,7 +73,8 @@ h2{font:700 24px/1.1 "Barlow Condensed",sans-serif;margin:26px 4px 12px}
 .dn{font-weight:700;font-size:15px;width:24px;height:24px;display:grid;place-items:center;border-radius:50%;margin:-2px 0 0 -2px}
 .dr{display:flex;align-items:center;gap:0;white-space:nowrap}
 .shf{font:700 14px/1 "Barlow Condensed",Inter,sans-serif;color:var(--mut);margin-left:1px;letter-spacing:.01em}
-.shf.R{color:var(--ink)}.shf.N{color:var(--blueink)}
+.shf.R{color:light-dark(#178a3e,#4ade80)}.shf.D{color:light-dark(#b07d00,#facc15)}.shf.N{color:var(--blueink)}
+.agsh.R{background:light-dark(#dcf5e4,#12301d);color:light-dark(#178a3e,#4ade80)}.agsh.D{background:light-dark(#fdf1cc,#352a06);color:light-dark(#8a6200,#facc15)}.agsh.N{background:var(--blue2);color:var(--blueink)}
 .agsh{display:inline-block;font-size:13px;font-weight:700;border-radius:8px;padding:2px 8px;background:var(--soft);color:var(--ink);margin-left:6px;vertical-align:3px}
 .day.we .dn{color:var(--redink)}
 .day.now .dn{background:var(--ink);color:var(--bg)}
@@ -642,7 +643,7 @@ function renderAg(){
   const ts=new Date(Y,M,d).getTime(),rel=ts===T0?"Dnes · ":ts===T0+864e5?"Zajtra · ":"";
   const nk=ps.filter(isK).length,np=ps.length-nk,sum=es.reduce((a,e)=>a+(+e.price||0),0);
   const info=[np?np+" pneu":"",nk?nk+" klíma":"",es.length?es.length+" hotové · "+eur0(sum):""].filter(Boolean).join(" · ")||"voľný deň";
-  let h=`<div class="agh"><b>${rel}${WD[new Date(Y,M,d).getDay()]} ${d}. ${MONG[M]}${shA(Y,M,d)?`<span class="agsh">${shA(Y,M,d)==="-"?"–":"-"+shA(Y,M,d)}</span>`:""}</b><span>${esc(info)}</span></div>`;
+  let h=`<div class="agh"><b>${rel}${WD[new Date(Y,M,d).getDay()]} ${d}. ${MONG[M]}${shA(Y,M,d)?`<span class="agsh ${shA(Y,M,d)}">${shA(Y,M,d)==="-"?"–":"-"+shA(Y,M,d)}</span>`:""}</b><span>${esc(info)}</span></div>`;
   if(ps.length)h+=ps.map(p=>`<div class="plan${isK(p)?" k":""}"><span class="tm">${esc(p.time||"–")}</span><button class="bd" data-done="${esc(p.id)}"><span class="nm">${esc(p.name||"Bez mena")}<span class="tag${isK(p)?" k":""}">${isK(p)?"KLÍMA":"PNEU"}</span></span><span class="meta">${esc((isK(p)?[p.addr,p.tel,p.model]:[p.svc,p.wheels?p.wheels+" kol.":"",p.car,p.tel]).filter(Boolean).join(" · "))}</span></button><button class="edt" data-pid="${esc(p.id)}">Upraviť</button></div>`).join("");
   if(es.length)h+='<div class="sect">HOTOVÉ</div>'+es.map(e=>`<button class="ent" data-id="${esc(e.id)}"><span class="nm">${esc(e.name||"Bez mena")}</span><span class="pr">${esc(eur0(+e.price||0))}</span><span class="meta">${esc([e.svc,(e.wheels?e.wheels+" kol.":""),e.car,e.addr].filter(Boolean).join(" · "))}</span></button>`).join("");
   if(!ps.length&&!es.length)h+='<div class="card empty">Na tento deň nič nie je.</div>';
@@ -902,7 +903,7 @@ $("bkGo").onclick=async()=>{if(!bkData)return;const b=$("bkGo");b.disabled=true;
   try{const n=await applyBackup(bkData);render();toast(n?"Obnovené: "+n+" "+pl(n,"záznam","záznamy","záznamov"):"Všetko už v appke bolo");}catch(e){toast("Obnova zlyhala")}
   bkData=null;b.hidden=true;b.disabled=false};
 $("rem").addEventListener("click",e=>{if(e.target.closest("[data-bk]")){e.stopImmediatePropagation();setView("vSum");setTimeout(()=>$("bkSave").scrollIntoView({block:"center"}),50)}},true);
-const APP_VER="2026-12-18-2";
+const APP_VER="2026-12-18-3";
 async function checkUpdate(){
   if(!/^https?:/.test(location.protocol)||inClaude)return;
   try{const r=await fetch(location.pathname+"?check="+Date.now(),{cache:"no-store"});if(!r.ok)return;
